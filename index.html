@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Игра-хронология: Третьяковская галерея</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #2b5e3b 0%, #1d3e2a 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'Nunito', 'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Декоративные мультяшные элементы */
+        body::before {
+            content: "🎨 🖌️ 🖼️";
+            font-size: 100px;
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            opacity: 0.12;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: "🏛️ 🌟 ✨";
+            font-size: 90px;
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            opacity: 0.12;
+            pointer-events: none;
+        }
+
+        /* МОДАЛЬНОЕ ОКНО СТАРТ */
+        .start-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: #fffaf0;
+            border-radius: 70px;
+            max-width: 550px;
+            width: 90%;
+            padding: 30px 25px 40px;
+            text-align: center;
+            border: 5px solid #ffc489;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.3);
+        }
+
+        .modal-content h1 {
+            font-size: 3rem;
+            color: #bc542c;
+            text-shadow: 3px 3px 0 #ffcf8a;
+            margin-bottom: 10px;
+        }
+
+        .rules-block {
+            background: #f5ecdb;
+            border-radius: 50px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .rules-block p {
+            margin: 12px 0;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            font-size: 1rem;
+        }
+
+        .btn-start {
+            background: #ff9f4a;
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            font-weight: bold;
+            padding: 12px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 7px 0 #a75118;
+            transition: 0.05s linear;
+            font-family: inherit;
+        }
+
+        .btn-start:active {
+            transform: translateY(4px);
+            box-shadow: 0 3px 0 #a75118;
+        }
+
+        /* ОСНОВНАЯ ИГРОВАЯ ЗОНА */
+        .game-wrapper {
+            display: none;
+            max-width: 1300px;
+            width: 100%;
+            background: rgba(255, 250, 235, 0.92);
+            border-radius: 65px;
+            padding: 20px 25px 30px;
+            backdrop-filter: blur(3px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            border: 2px solid #ffd89a;
+        }
+
+        /* Прогресс-бар */
+        .progress-section {
+            margin-bottom: 25px;
+        }
+        .progress-label {
+            background: #2f221b;
+            display: inline-block;
+            padding: 5px 20px;
+            border-radius: 40px;
+            color: #ffefcf;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .progress-bar-bg {
+            background: #dac292;
+            height: 20px;
+            border-radius: 30px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #e19b4c, #c55a2c);
+            width: 0%;
+            height: 100%;
+            border-radius: 30px;
+            transition: width 0.3s ease;
+        }
+
+        /* Карточка задания */
+        .task-card {
+            background: #fffef7;
+            border-radius: 48px;
+            padding: 20px 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            border: 2px solid #ffdb9f;
+        }
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .task-title {
+            font-size: 1.7rem;
+            background: #fbdfaa;
+            padding: 4px 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            color: #704214;
+        }
+        .completed-badge {
+            background: #418a3e;
+            color: white;
+            border-radius: 30px;
+            padding: 5px 15px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        .fact-box {
+            background: #e6f2e6;
+            border-left: 10px solid #5f9e6e;
+            padding: 12px 18px;
+            border-radius: 35px;
+            margin: 15px 0;
+            font-size: 0.95rem;
+        }
+
+        /* Список для сортировки */
+        .sortable-list {
+            list-style: none;
+            margin: 20px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .sort-item {
+            background: #f3ecdb;
+            border-radius: 60px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 2px solid #dbb06b;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .sort-item:hover {
+            background: #ffe4b5;
+            transform: scale(0.99);
+        }
+        .btn-arrow {
+            background: #cdb28b;
+            border: none;
+            font-size: 1.4rem;
+            width: 40px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #2f2a1f;
+            transition: 0.05s linear;
+        }
+        .btn-arrow:active {
+            background: #aa8b5e;
+        }
+        .check-task-btn {
+            background: #4f7a4b;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            margin-top: 15px;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 3px 0 #2c4d28;
+        }
+        .check-task-btn:active {
+            transform: translateY(2px);
+        }
+        .feedback-message {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        footer {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.8rem;
+            color: #5b442a;
+        }
+
+        /* Итоговое поздравление */
+        .victory-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1100;
+        }
+        .victory-card {
+            background: #fff8e7;
+            border-radius: 70px;
+            max-width: 500px;
+            width: 90%;
+            padding: 35px;
+            text-align: center;
+            border: 6px solid gold;
+            animation: bouncePop 0.4s ease;
+        }
+        @keyframes bouncePop {
+            0% { transform: scale(0.7); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .victory-card h2 {
+            font-size: 2.4rem;
+            color: #cb6e2e;
+        }
+        .replay-button {
+            background: #f0a65a;
+            border: none;
+            font-size: 1.3rem;
+            padding: 10px 25px;
+            border-radius: 50px;
+            margin-top: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        @media (max-width: 650px) {
+            .task-title { font-size: 1.3rem; }
+            .sort-item { font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- СТАРТОВОЕ МОДАЛЬНОЕ ОКНО -->
+<div id="startModal" class="start-modal">
+    <div class="modal-content">
+        <h1>🎨 Третьяковка<br>в порядке!</h1>
+        <div style="font-size:1.2rem; background:#e6d8c2; display:inline-block; padding:5px 20px; border-radius:30px;">Игра-хронология</div>
+        <div class="rules-block">
+            <p><span>🧩</span> В каждом задании нужно расставить события в правильной хронологической последовательности (от самого раннего к позднему).</p>
+            <p><span>⬆️⬇️</span> Используй кнопки со стрелками, чтобы менять порядок пунктов.</p>
+            <p><span>✅</span> Нажми «Проверить» — если верно, задание закроется.</p>
+            <p><span>🏆</span> Выполни все 5 заданий и получи творческое поздравление!</p>
+            <p><span>📖</span> В каждом задании есть интересный факт — он поможет!</p>
+        </div>
+        <button class="btn-start" id="startGameBtn">🚀 Начать приключение!</button>
+    </div>
+</div>
+
+<!-- ОСНОВНОЕ ПОЛЕ ИГРЫ -->
+<div id="gameWrapper" class="game-wrapper">
+    <div class="progress-section">
+        <div class="progress-label">📊 Прогресс по галерее</div>
+        <div class="progress-bar-bg"><div id="progressFill" class="progress-fill"></div></div>
+    </div>
+    <div id="tasksList"></div>
+    <footer>✨ Кликай на стрелки, меняй порядок событий. Вдохновляйся искусством! ✨</footer>
+</div>
+
+<script>
+    // ----- ДАННЫЕ ЗАДАНИЙ (исправленный порядок) -----
+    const tasksData = [
+        { // 1
+            name: "📜 История основания",
+            fact: "Павел Третьяков начал собирать коллекцию в 24 года. Первые картины куплены в 1856 году — именно этот год считается годом основания галереи!",
+            correct: [2,1,3,4],
+            items: [
+                { id: 1, text: "Галерея передана в дар городу Москве." },
+                { id: 2, text: "Павел Третьяков покупает первые две картины («Стычка с финляндскими контрабандистами» и «Искушение»)." },
+                { id: 3, text: "Открытие здания Третьяковской галереи на Лаврушинском переулке для всех желающих." },
+                { id: 4, text: "Назначение ежегодной суммы на пополнение коллекции в завещании Третьякова." }
+            ]
+        },
+        { // 2 — правильный порядок: 4,3,2,1
+            name: "🖼️ Знаменитые полотна",
+            fact: "«Девочка с персиками» (1887) Серова написана на два года раньше, чем «Утро в сосновом лесу» (1889)! А «Грачи прилетели» (1871) — самое раннее.",
+            correct: [4,3,2,1],
+            items: [
+                { id: 1, text: "«Богатыри» — В. Васнецов" },
+                { id: 2, text: "«Утро в сосновом лесу» — И. Шишкин" },
+                { id: 3, text: "«Девочка с персиками» — В. Серов" },
+                { id: 4, text: "«Грачи прилетели» — А. Саврасов" }
+            ]
+        },
+        { // 3
+            name: "🏛️ Сказочный фасад",
+            fact: "Виктор Васнецов (автор «Богатырей») сам спроектировал фасад галереи в стиле русского терема и руководил оформлением!",
+            correct: [3,2,4,1],
+            items: [
+                { id: 1, text: "Фасад украшается кокошниками, колоннами и гербом Москвы." },
+                { id: 2, text: "Павел Третьяков обращается к художнику Виктору Васнецову за проектом." },
+                { id: 3, text: "Первоначальное здание в Лаврушинском переулке перестраивается." },
+                { id: 4, text: "Васнецов создаёт эскиз «сказочного терема»." }
+            ]
+        },
+        { // 4
+            name: "🎭 Галерея портретов",
+            fact: "Третьяков мечтал создать «национальный пантеон» — портреты Толстого, Достоевского, Некрасова и других знаменитостей.",
+            correct: [3,1,2,4],
+            items: [
+                { id: 1, text: "Третьяков составляет список деятелей культуры и науки." },
+                { id: 2, text: "Заказывает портреты у лучших художников (Перова, Крамского, Репина)." },
+                { id: 3, text: "Решает собрать портреты Н.В. Гоголя, Л.Н. Толстого, Ф.М. Достоевского и других." },
+                { id: 4, text: "Портреты размещаются в отдельном зале с табличками о заслугах изображённых." }
+            ]
+        },
+        { // 5
+            name: "👤 Необычный экспонат",
+            fact: "Посмертная маска Гоголя снята скульптором Рамазановым через несколько часов после смерти. Третьяков приобрёл её как реликвию.",
+            correct: [3,1,2,4],
+            items: [
+                { id: 1, text: "Скульптор Н. Рамазанов снимает маску с лица умершего писателя." },
+                { id: 2, text: "Маска попадает в коллекцию Павла Третьякова." },
+                { id: 3, text: "После смерти Н.В. Гоголя в 1852 году друзья решают сохранить его облик." },
+                { id: 4, text: "Маска выставляется в Галерее как мемориальный экспонат." }
+            ]
+        }
+    ];
+
+    let tasksCompleted = new Array(5).fill(false);
+    // Для каждого задания будем хранить массив item.id в текущем порядке (перемешиваем изначально)
+    let tasksCurrentOrder = [];
+
+    // Инициализация: для каждого задания создаем массив id в случайном порядке (но не правильном)
+    function initOrders() {
+        for (let i = 0; i < tasksData.length; i++) {
+            let ids = tasksData[i].items.map(it => it.id);
+            // перемешиваем
+            for (let j = ids.length - 1; j > 0; j--) {
+                const rand = Math.floor(Math.random() * (j + 1));
+                [ids[j], ids[rand]] = [ids[rand], ids[j]];
+            }
+            tasksCurrentOrder[i] = ids;
+        }
+    }
+
+    // Обновить прогресс-бар
+    function updateProgress() {
+        let done = tasksCompleted.filter(v => v === true).length;
+        let percent = (done / tasksData.length) * 100;
+        document.getElementById("progressFill").style.width = percent + "%";
+        if (done === tasksData.length) {
+            showVictoryCelebration();
+        }
+    }
+
+    // Показать итоговое поздравление
+    function showVictoryCelebration() {
+        let existing = document.querySelector(".victory-modal");
+        if (existing) existing.remove();
+        let modalDiv = document.createElement("div");
+        modalDiv.className = "victory-modal";
+        modalDiv.innerHTML = `
+            <div class="victory-card">
+                <h2>🎉 Великолепно! 🎉</h2>
+                <p style="font-size:1.3rem; margin:20px 0;">Ты — настоящий знаток хронологии искусства!</p>
+                <p>📖✨ «Развивай эстетический вкус, посещай музеи, изучай историю — и мир станет ярче!»</p>
+                <p>🏛️ Третьяковская галерея ждёт тебя в гости!</p>
+                <div style="font-size:2rem;">🎨 🖼️ 🌟</div>
+                <button class="replay-button" id="replayFinalBtn">🔄 Играть снова</button>
+            </div>
+        `;
+        document.body.appendChild(modalDiv);
+        document.getElementById("replayFinalBtn").addEventListener("click", () => {
+            modalDiv.remove();
+            resetGameAndStart();
+        });
+    }
+
+    // Сброс всей игры
+    function resetGameAndStart() {
+        tasksCompleted.fill(false);
+        initOrders();
+        renderAllTasks();
+        updateProgress();
+    }
+
+    // Перемещение элемента в списке (вверх/вниз)
+    function moveItem(taskIdx, itemIndex, direction) {
+        if (tasksCompleted[taskIdx]) return;
+        let order = [...tasksCurrentOrder[taskIdx]];
+        if (direction === 'up' && itemIndex > 0) {
+            [order[itemIndex], order[itemIndex-1]] = [order[itemIndex-1], order[itemIndex]];
+        } else if (direction === 'down' && itemIndex < order.length-1) {
+            [order[itemIndex], order[itemIndex+1]] = [order[itemIndex+1], order[itemIndex]];
+        }
+        tasksCurrentOrder[taskIdx] = order;
+        renderAllTasks();
+    }
+
+    // Проверка задания
+    function checkTask(taskIdx) {
+        if (tasksCompleted[taskIdx]) return;
+        const currentOrderIds = tasksCurrentOrder[taskIdx];
+        const correctIds = tasksData[taskIdx].correct;
+        let isOk = true;
+        if (currentOrderIds.length !== correctIds.length) isOk = false;
+        else {
+            for (let i = 0; i < currentOrderIds.length; i++) {
+                if (currentOrderIds[i] !== correctIds[i]) { isOk = false; break; }
+            }
+        }
+        const taskContainer = document.querySelector(`.task-card[data-taskindex='${taskIdx}']`);
+        const feedbackDiv = taskContainer?.querySelector(".feedback-message");
+        if (isOk) {
+            tasksCompleted[taskIdx] = true;
+            if (feedbackDiv) {
+                feedbackDiv.textContent = "✅ Верно! Задание выполнено!";
+                feedbackDiv.style.color = "#217a21";
+            }
+            updateProgress();
+            renderAllTasks(); // перерисуем, т.к. появится значок Completed
+        } else {
+            if (feedbackDiv) {
+                feedbackDiv.textContent = "❌ Неправильный порядок. Внимательно прочитай интересный факт и попробуй ещё раз!";
+                feedbackDiv.style.color = "#aa2e2e";
+            }
+            setTimeout(() => {
+                if (feedbackDiv && feedbackDiv.textContent.includes("Неправильный")) {
+                    feedbackDiv.textContent = "";
+                }
+            }, 2500);
+        }
+    }
+
+    // Рендер всех заданий
+    function renderAllTasks() {
+        const container = document.getElementById("tasksList");
+        if (!container) return;
+        container.innerHTML = "";
+        for (let idx = 0; idx < tasksData.length; idx++) {
+            const task = tasksData[idx];
+            const completed = tasksCompleted[idx];
+            const currentIds = tasksCurrentOrder[idx];
+            // Получаем тексты элементов в текущем порядке
+            const itemObjects = currentIds.map(id => task.items.find(it => it.id === id));
+            
+            const card = document.createElement("div");
+            card.className = "task-card";
+            card.setAttribute("data-taskindex", idx);
+            
+            // Шапка
+            const header = document.createElement("div");
+            header.className = "task-header";
+            const titleSpan = document.createElement("div");
+            titleSpan.className = "task-title";
+            titleSpan.innerText = task.name;
+            if (completed) {
+                const badge = document.createElement("span");
+                badge.className = "completed-badge";
+                badge.innerText = "✓ Пройдено";
+                header.appendChild(titleSpan);
+                header.appendChild(badge);
+            } else {
+                header.appendChild(titleSpan);
+            }
+            
+            // Факт
+            const factDiv = document.createElement("div");
+            factDiv.className = "fact-box";
+            factDiv.innerHTML = `<strong>📖 Интересный факт:</strong> ${task.fact}`;
+            
+            // Сортируемый список
+            const sortList = document.createElement("ul");
+            sortList.className = "sortable-list";
+            for (let i = 0; i < itemObjects.length; i++) {
+                const item = itemObjects[i];
+                const li = document.createElement("li");
+                li.className = "sort-item";
+                li.innerHTML = `
+                    <span>${i+1}. ${item.text}</span>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn-arrow" data-move="up" data-task="${idx}" data-index="${i}" ${completed ? 'disabled style="opacity:0.4;"' : ''}>⬆️</button>
+                        <button class="btn-arrow" data-move="down" data-task="${idx}" data-index="${i}" ${completed ? 'disabled style="opacity:0.4;"' : ''}>⬇️</button>
+                    </div>
+                `;
+                sortList.appendChild(li);
+            }
+            
+            // Кнопка проверки
+            const checkBtn = document.createElement("button");
+            checkBtn.className = "check-task-btn";
+            checkBtn.innerText = completed ? "✔️ Задание зачтено" : "🧐 Проверить порядок";
+            if (!completed) {
+                checkBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    checkTask(idx);
+                });
+            } else {
+                checkBtn.disabled = true;
+                checkBtn.style.opacity = "0.6";
+            }
+            
+            const feedbackDiv = document.createElement("div");
+            feedbackDiv.className = "feedback-message";
+            
+            card.appendChild(header);
+            card.appendChild(factDiv);
+            card.appendChild(sortList);
+            card.appendChild(checkBtn);
+            card.appendChild(feedbackDiv);
+            container.appendChild(card);
+        }
+        
+        // Навешиваем обработчики на кнопки после рендера
+        document.querySelectorAll(".btn-arrow").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const taskIdx = parseInt(btn.getAttribute("data-task"));
+                const itemIdx = parseInt(btn.getAttribute("data-index"));
+                const direction = btn.getAttribute("data-move");
+                if (isNaN(taskIdx) || isNaN(itemIdx)) return;
+                if (tasksCompleted[taskIdx]) return;
+                moveItem(taskIdx, itemIdx, direction);
+            });
+        });
+    }
+
+    // Запуск игры после стартового окна
+    function startGame() {
+        initOrders();
+        tasksCompleted.fill(false);
+        renderAllTasks();
+        updateProgress();
+    }
+
+    // Обработка стартового модального окна
+    document.getElementById("startGameBtn").addEventListener("click", () => {
+        document.getElementById("startModal").style.display = "none";
+        document.getElementById("gameWrapper").style.display = "block";
+        startGame();
+    });
+    
+    // Изначально игра скрыта
+    document.getElementById("gameWrapper").style.display = "none";
+</script>
+</body>
+</html>
